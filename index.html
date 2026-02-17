@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>QRZgram — Ham Radio Social Cards</title>
+
+  <!-- External deps -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;800;900&family=Share+Tech+Mono&family=Exo+2:wght@300;400;500;600;700;800&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- App styles -->
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+
+<div class="scan"></div>
+
+<div class="app">
+  <!-- Header -->
+  <header class="hdr">
+    <h1>📡 QRZgram</h1>
+    <p class="tagline">Ham Radio Social Card Generator — Carousel &amp; Stories</p>
+    <div class="brand-badge"><span>Share your activation with the world</span></div>
+    <div class="fqb"></div>
+  </header>
+
+  <div class="mg">
+    <!-- ===== Left Panel: Form ===== -->
+    <div>
+      <div class="pnl">
+        <!-- Activation data -->
+        <div class="pt"><span class="d"></span> Activation Data</div>
+        <div class="fg">
+          <div class="fr">
+            <div class="fgi">
+              <label>Callsign</label>
+              <input id="callsign" placeholder="W1AW" style="text-transform:uppercase">
+            </div>
+            <div class="fgi">
+              <label>Special Callsign</label>
+              <input id="specialCall" placeholder="W1AW/P" style="text-transform:uppercase">
+            </div>
+          </div>
+          <div class="fgi fu">
+            <label>Activation Name</label>
+            <input id="activityName" placeholder="World Amateur Radio Day 2026">
+          </div>
+          <div class="fr">
+            <div class="fgi"><label>Date</label><input type="date" id="actDate"></div>
+            <div class="fgi"><label>Reference</label><input id="reference" placeholder="POTA US-0001..."></div>
+          </div>
+          <div class="fr">
+            <div class="fgi"><label>Grid Locator</label><input id="locator" placeholder="FN31" style="text-transform:uppercase"></div>
+            <div class="fgi"><label>Main Frequency</label><input id="mainFreq" placeholder="14.225 MHz"></div>
+          </div>
+          <div class="fr">
+            <div class="fgi"><label>Modes</label><input id="modes" placeholder="SSB, CW, FT8..."></div>
+            <div class="fgi"><label>Bands</label><input id="bands" placeholder="40m, 20m, 2m..."></div>
+          </div>
+          <div class="fgi fu"><label>Location / QTH</label><input id="qth" placeholder="Rocky Mountains, Colorado"></div>
+          <div class="fgi fu"><label>Operators</label><input id="operators" placeholder="W1AW, K1ABC..."></div>
+          <div class="fr">
+            <div class="fgi"><label>Power</label><input id="power" placeholder="100W, QRP 5W..."></div>
+            <div class="fgi"><label>Antenna</label><input id="antenna" placeholder="EFHW, Yagi 3el..."></div>
+          </div>
+        </div>
+
+        <!-- ADIF import -->
+        <div class="as">
+          <div class="pt"><span class="d"></span> Import ADIF Log</div>
+          <div class="ad" id="adifDrop" onclick="document.getElementById('adifFile').click()">
+            <span class="ic">📁</span>
+            <div>Drop your .adi/.adif file here</div>
+            <div class="hn">or click to browse</div>
+            <input type="file" id="adifFile" accept=".adi,.adif,.ADI,.ADIF" style="display:none">
+          </div>
+          <div class="ast" id="adifStats" style="display:none">
+            <div class="sb"><div class="v" id="sQ">0</div><div class="l">QSOs</div></div>
+            <div class="sb"><div class="v" id="sD">0</div><div class="l">DXCC</div></div>
+            <div class="sb"><div class="v" id="sB">0</div><div class="l">Bands</div></div>
+            <div class="sb"><div class="v" id="sM">0</div><div class="l">Modes</div></div>
+          </div>
+        </div>
+
+        <!-- Slide toggles -->
+        <div style="margin-top:12px">
+          <div class="pt"><span class="d"></span> Carousel Slides</div>
+          <div class="stg" id="sToggles"></div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="bg">
+          <button class="bt bp" onclick="refreshAll()">🔄 Refresh</button>
+          <button class="bt bo" onclick="clearForm()">🗑 Clear</button>
+        </div>
+        <div class="bg">
+          <button class="bt bs" onclick="downloadCurrent()">⬇ Current Slide</button>
+          <button class="bt ba" onclick="downloadAll()">📦 Full Carousel</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===== Right Panel: Preview ===== -->
+    <div>
+      <div class="pnl">
+        <div class="pt"><span class="d"></span> Preview</div>
+
+        <!-- Format & Template selectors -->
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px">
+          <div class="fts">
+            <button class="tb act" onclick="setFormat('sq',this)">⬜ Square</button>
+            <button class="tb" onclick="setFormat('st',this)">📱 Story</button>
+          </div>
+          <div class="tps">
+            <button class="tc act" onclick="setTemplate('signal',this)">Signal</button>
+            <button class="tc" onclick="setTemplate('retro',this)">Retro</button>
+            <button class="tc" onclick="setTemplate('neon',this)">Neon</button>
+            <button class="tc" onclick="setTemplate('minimal',this)">Minimal</button>
+          </div>
+        </div>
+
+        <!-- Slide navigation -->
+        <div style="display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0">
+          <button class="nb" onclick="prevSlide()">◀</button>
+          <div class="sds" id="sDots"></div>
+          <button class="nb" onclick="nextSlide()">▶</button>
+          <span id="sLbl" style="font-family:'Share Tech Mono',monospace;font-size:.68rem;color:var(--t2);min-width:90px"></span>
+        </div>
+
+        <!-- Preview area -->
+        <div class="pf" id="pFrame"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Download overlay -->
+<div class="dlo" id="dlO">
+  <div class="dlm">
+    <div class="spn"></div>
+    <p style="font-family:'Share Tech Mono',monospace;font-size:.78rem;color:var(--ac)">Generating images...</p>
+    <div class="dlp" id="dlP"></div>
+  </div>
+</div>
+
+<!-- Hidden render area for export -->
+<div id="hR" class="hr"></div>
+
+<!-- App scripts (order matters: deps → data → logic → UI) -->
+<script src="js/dxcc-db.js"></script>
+<script src="js/themes.js"></script>
+<script src="js/adif-parser.js"></script>
+<script src="js/slides.js"></script>
+<script src="js/map.js"></script>
+<script src="js/export.js"></script>
+<script src="js/app.js"></script>
+
+</body>
+</html>
